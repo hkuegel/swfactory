@@ -19,7 +19,7 @@ the failing path. Set `mode:` in the story frontmatter.
 
 **Formatting:** `product-owner` and `tech-writer` have no shell. After every step in
 which one of them edited markdown, run
-`npx prettier --write docs apps/*/docs README.md CHANGELOG.md apps/*/README.md` yourself
+`npx prettier --write docs apps/*/docs README.md CHANGELOG.md apps/*/README.md apps/*/CHANGELOG.md` yourself
 (`npm run verify` checks markdown too).
 
 1. **Record** — `product-owner`: create a story (in the backlog of the platform or the
@@ -35,7 +35,8 @@ which one of them edited markdown, run
    `npm run verify` green. (Call `architect` first only if the fix needs a design change.)
 4. **Verify** — `tester`: re-run, add regression tests for related edge cases.
 5. **Review** — `reviewer`; loop back to `developer` on CHANGES_REQUESTED (max 3 rounds).
-6. **Docs** — `tech-writer`: CHANGELOG entry under "Fixed".
+6. **Docs** — `tech-writer`: CHANGELOG entry under "Fixed" (an app bug in `apps/<name>/CHANGELOG.md`,
+   story 053). Before the first push, run `npm run check:scope -- --base=main`.
 7. **Explanation** — write the story's "Explanation" section yourself (English, at most
    15 lines of at most 120 characters: what was wrong, what the fix changes, main risk, what was not verified;
    plain language, no code or file names) from the story, the test report and the diff.

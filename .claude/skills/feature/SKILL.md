@@ -43,7 +43,7 @@ for the cost table (retro step).
 
 **Formatting:** `product-owner`, `ux-designer` and `tech-writer` have no shell. After
 every step in which one of them edited markdown, run
-`npx prettier --write docs apps/*/docs README.md CHANGELOG.md apps/*/README.md` yourself
+`npx prettier --write docs apps/*/docs README.md CHANGELOG.md apps/*/README.md apps/*/CHANGELOG.md` yourself
 (`npm run verify` checks markdown too). Never format a file while another agent is still editing it.
 Before the review step, run prettier and `npm run check:structure` on the story and the backlog index, so housekeeping (story formatting, the index row matching the story status) does not become a review finding. When a role's run ends with no reply, read the story section that role owns before re-running it: the work is usually already on disk and only the reply was lost.
 
@@ -83,7 +83,9 @@ Before the review step, run prettier and `npm run check:structure` on the story 
 6. **Review** — `reviewer`. On CHANGES_REQUESTED, send the findings to `developer`,
    then `tester` (regression), then `reviewer` again. After 3 rounds without approval,
    stop and escalate to hak with a summary of the disagreement.
-7. **Docs** — `tech-writer`: CHANGELOG/README.
+7. **Docs** — `tech-writer`: CHANGELOG/README (an app story writes `apps/<name>/CHANGELOG.md`, story 053).
+   Before the first push, run `npm run check:scope -- --base=main`: the branch touches one app or the
+   platform, never both (split the story otherwise).
 8. **Explanation** — write the story's "Explanation" section yourself (English, at most
    15 lines of at most 120 characters: how it works, what changed, main risks, what was not verified; plain
    language, no code or file names) from the story, the test report and the diff

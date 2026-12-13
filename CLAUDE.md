@@ -13,16 +13,16 @@ approves merges.
 
 ## Roles
 
-| Agent           | Role                        | Owns / writes                                                                               |
-| --------------- | --------------------------- | ------------------------------------------------------------------------------------------- |
-| `product-owner` | Requirements, user stories  | `docs/backlog/*.md`, `apps/*/docs/backlog/*.md` (story, acceptance criteria)                |
-| `architect`     | Technical design, decisions | "Technical design" section of the story, `docs/adr/*.md`, `apps/*/docs/adr/*.md`            |
-| `ux-designer`   | UI structure, states, a11y  | "UX design" section of the story                                                            |
-| `developer`     | Implementation + unit tests | `packages/platform/src/**`, `apps/*/src/**`                                                 |
-| `tester`        | Verification against ACs    | `**/*.test.ts(x)`, `**/e2e/**`, "Test report" section                                       |
-| `reviewer`      | Code + security review      | "Review" section of the story (read-only on code)                                           |
-| `devops`        | Build, CI/CD, tooling       | `package.json` scripts, configs, `scripts/`, `templates/app/`, `.github/workflows/`         |
-| `tech-writer`   | User/dev documentation      | `README.md`, `apps/*/README.md`, `CHANGELOG.md`, `docs/**` and `apps/*/docs/**` (non-story) |
+| Agent           | Role                        | Owns / writes                                                                                       |
+| --------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `product-owner` | Requirements, user stories  | `docs/backlog/*.md`, `apps/*/docs/backlog/*.md` (story, acceptance criteria)                        |
+| `architect`     | Technical design, decisions | "Technical design" section of the story, `docs/adr/*.md`, `apps/*/docs/adr/*.md`                    |
+| `ux-designer`   | UI structure, states, a11y  | "UX design" section of the story                                                                    |
+| `developer`     | Implementation + unit tests | `packages/platform/src/**`, `apps/*/src/**`                                                         |
+| `tester`        | Verification against ACs    | `**/*.test.ts(x)`, `**/e2e/**`, "Test report" section                                               |
+| `reviewer`      | Code + security review      | "Review" section of the story (read-only on code)                                                   |
+| `devops`        | Build, CI/CD, tooling       | `package.json` scripts, configs, `scripts/`, `templates/app/`, `.github/workflows/`                 |
+| `tech-writer`   | User/dev documentation      | `README.md`, `apps/*/README.md`, `CHANGELOG.md`, `apps/*/CHANGELOG.md`, `docs/**`, `apps/*/docs/**` |
 
 Subagents cannot call each other — only the orchestrator delegates. Pass each agent
 the story file path; the story file is the single source of truth for a feature.
@@ -156,6 +156,14 @@ The backlog must be enough to rebuild the app without any chat history:
 - **ADRs:** `docs/adr/NNNN-title.md` (platform) or `apps/<name>/docs/adr/NNNN-title.md`
   (an app; numbers global) from `docs/templates/adr.md`, for any decision
   that's costly to reverse (new dependency, state management, API contract, …).
+- **One scope per change (story 053):** a branch touches one scope: one app (`apps/<name>/**`) or
+  the platform (everything else: factory files, `packages/`, `landing/`, `templates/`, `scripts/`,
+  root files). The backlog index `docs/backlog/README.md` is shared. An app's changelog entries go
+  to `apps/<name>/CHANGELOG.md` (created on its first entry); the root `CHANGELOG.md` is for the
+  platform and the factory. A change that needs both is split: a platform story that keeps the apps
+  working first, then the app story. CI fails a pull request that touches two scopes
+  (`npm run check:scope -- --base=<sha>`) unless hak set the label `scope:mixed`; markdown outside
+  the workspaces does not widen what CI tests, so an app change runs only that app's checks.
 - **Branches:** one per story, `feature/NNN-slug` or `fix/NNN-slug`. Agents never
   commit, push or merge unless hak says so. Agents use only read-only git commands and
   `git mv`; they never stage, unstage, commit or reset. Throw-away diagnostic commits

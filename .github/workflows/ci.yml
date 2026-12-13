@@ -51,6 +51,10 @@ jobs:
           key: node_modules-${{ hashFiles('package-lock.json') }}
       - run: npm ci
         if: steps.deps.outputs.cache-hit != 'true'
+      # Story 053: a pull request touches one app or the platform; the label `scope:mixed` (hak only) skips it.
+      - name: scope
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'scope:mixed')
+        run: node scripts/check-scope.mjs --base=${{ github.event.pull_request.base.sha }}
       - name: plan
         id: plan
         env:

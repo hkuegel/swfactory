@@ -270,10 +270,14 @@ describe('story 029 AC1-AC3: whether a step can run in one workspace', () => {
     expect(runsPerWorkspace(answer, 'check:structure', SCRIPTS)).toBe(false);
     // Hand expectation, as data: the plan names the app workspace, but a change list that mixes a
     // workspace file with a root file cannot be scoped - the root file would be missed.
+    // Story 053 changed the second half: a root markdown file no longer stops `test` from being scoped,
+    // but the whole-tree `format:check` still reads it. A root non-markdown file still stops the scoping.
     const mixed = answerFor(['apps/x/src/tokens.css', 'docs/backlog/README.md']);
     expect(mixed.workspaces).toEqual(['apps/x']);
     expect(runsPerWorkspace(mixed, 'format:check', SCRIPTS)).toBe(false);
-    expect(runsPerWorkspace(mixed, 'test', SCRIPTS)).toBe(false);
+    expect(runsPerWorkspace(mixed, 'test', SCRIPTS)).toBe(true);
+    const rootJson = answerFor(['apps/x/src/tokens.css', 'docs/x.json']);
+    expect(runsPerWorkspace(rootJson, 'test', SCRIPTS)).toBe(false);
   });
 
   it('AC3: planted violation - a full run is never scoped, so nothing outside the workspaces is missed', () => {
@@ -367,13 +371,14 @@ describe('story 034 (hak, 2026-11-14): a publishing run scopes only what a works
 
   it('AC3: planted violation - a publishing run does not scope a change a run in workspaces cannot see', () => {
     const answer = plan(
-      ['apps/x/src/features/plan/logic/fund.ts', 'docs/backlog/README.md'],
+      // Story 053: a root markdown file is ignored by the scoping, so the planted file is a root json file.
+      ['apps/x/src/features/plan/logic/fund.ts', 'docs/x.json'],
       record,
       'publish',
       ['x', 'y'],
       ALL,
     );
-    // Hand expectation: `docs/` belongs to no workspace, so every step keeps the whole-tree command.
+    // Hand expectation: `docs/x.json` belongs to no workspace, so every step keeps the whole-tree command.
     for (const step of answer.steps) {
       expect(runsPerWorkspace(answer, step, SCRIPTS), `step ${step}`).toBe(false);
     }
@@ -441,5 +446,46 @@ describe('AC5: levels - a step is never in the level of a step it needs', () => 
     expect(checkLevels(assignment)).toEqual([]);
     expect(answer.steps).toContain('build');
     expect(answer.steps).toContain('build:pages');
+  });
+});
+
+describe('story 053 AC1: markdown outside every workspace does not widen the scope', () => {
+  // The change set of CI run 45416658460 (bug 051 of one app, plus CHANGELOG and the backlog index).
+  const RUN = [
+    'CHANGELOG.md',
+    'apps/x/docs/backlog/051-probe.md',
+    'apps/x/e2e/cinematic.spec.ts',
+    'apps/x/e2e/helpers.ts',
+    'apps/x/src/features/scene3d/createBoardScene.ts',
+    'apps/x/src/features/scene3d/types.ts',
+    'docs/backlog/README.md',
+  ];
+  const answerFor = (paths, mode) =>
+    plan(paths, { head: 'abc', files: {} }, mode, ['x', 'y'], Object.keys(SCRIPTS));
+
+  for (const mode of ['affected', 'publish']) {
+    it(`AC1: the change set of run 45416658460 scopes the four steps to apps/x in ${mode} mode`, () => {
+      const answer = answerFor(RUN, mode);
+      expect(answer.workspaces).toEqual(['apps/x']);
+      for (const step of ['test:e2e', 'test', 'lint', 'typecheck']) {
+        expect(runsPerWorkspace(answer, step, SCRIPTS), `step ${step}`).toBe(true);
+      }
+      // Hand expectation: the markdown is still read by the whole-tree checks.
+      expect(answer.steps).toContain('check:structure');
+      expect(answer.steps).toContain('format:check');
+      expect(runsPerWorkspace(answer, 'format:check', SCRIPTS)).toBe(false);
+    });
+  }
+
+  it('AC1: a root non-markdown file still falls back to the whole tree', () => {
+    for (const extra of ['index.html', 'docs/x.json']) {
+      const answer = answerFor(['apps/x/src/a.ts', 'CHANGELOG.md', extra], 'affected');
+      expect(runsPerWorkspace(answer, 'test:e2e', SCRIPTS), extra).toBe(false);
+    }
+  });
+
+  it('AC1: a markdown file under templates/ is not ignored', () => {
+    const answer = answerFor(['apps/x/src/a.ts', 'templates/app/README.md'], 'affected');
+    expect(runsPerWorkspace(answer, 'test', SCRIPTS)).toBe(false);
   });
 });
