@@ -1,69 +1,139 @@
 # Software Factory
 
-**Live: https://hkuegel.github.io/swfactory/** — the factory page, with links to every
-published app:
+**See it live: https://hkuegel.github.io/swfactory/**
+
+The live page explains the factory and links to the apps it has built:
 
 - [Minesweeper](https://hkuegel.github.io/swfactory/minesweeper/)
 - [Altersvorsorgedepot calculator](https://hkuegel.github.io/swfactory/avd/)
 - [Bond ladder calculator](https://hkuegel.github.io/swfactory/laz/)
 
-A software factory: TypeScript/React apps built by a team of Claude Code agents. Each agent
-owns one role (product owner, architect, UX designer, developer, tester, reviewer, DevOps,
-tech writer), and the main Claude Code session orchestrates them. [CLAUDE.md](CLAUDE.md) holds
-the process and conventions, [`.claude/agents/`](.claude/agents/) the role definitions.
+## What is this?
 
-## How to use the factory
+A team of AI coding agents that builds web apps (TypeScript + React) the way a small software
+team would. You describe an idea in plain words. The agents turn it into a written story,
+design it, build it, test it and review it. You only step in twice: to approve the story and
+to approve the result.
 
-Open Claude Code in the repo folder and describe what you want with one of these commands:
+Every agent has one role, like product owner, developer or tester. One main session, the
+**orchestrator**, hands out the work and talks to you.
 
-| Command                      | What happens                                                 |
-| ---------------------------- | ------------------------------------------------------------ |
-| `/feature <idea>`            | Full pipeline: story → design → build → test → review → docs |
-| `/story <idea>`              | Only the story with acceptance criteria, no code             |
-| `/fix <description>`         | Reproduce with a failing test → fix → verify → review        |
-| `/new-app <name> [title]`    | Create a new app from the skeleton in `templates/app/`       |
-| `/rebuild <app> [up-to NNN]` | Regenerate one app from its backlog and the current platform |
+**Which tool?** The factory works best with **Claude Code**: the roles, commands and rules
+live in [`.claude/`](.claude/) and [CLAUDE.md](CLAUDE.md). It also runs with **OpenCode**,
+which reads the same roles through [`.opencode/agents/`](.opencode/agents/) (see
+[the harness note](docs/factory/opencode-harness.md)), and with **Codex** or other agents
+when you point them at [CLAUDE.md](CLAUDE.md).
 
-A typical feature:
+## How to use it
 
-1. **You describe the idea**, e.g. `/feature minesweeper: show the remaining mines`.
-2. **Gate 1:** the factory writes a story (`docs/backlog/NNN-*.md` or
-   `apps/<name>/docs/backlog/`) with acceptance criteria, names the mode (light or full) and
-   asks its open questions in one message. You approve it; the story is committed.
-3. The agents design, implement, test and review it on a branch, without stopping.
-4. **Gate 2:** you get a short explanation (how it works, risks, what was not verified) and
-   approve the commit, the pull request and the merge.
+Open Claude Code in the repository folder and type one of these commands:
 
-### Light and full mode
+| Command                      | What it does                                              |
+| ---------------------------- | --------------------------------------------------------- |
+| `/new-app <name> [title]`    | Creates a new, working app                                |
+| `/feature <idea>`            | Builds a feature from idea to merged code                 |
+| `/fix <description>`         | Fixes a bug, starting with a test that shows the bug      |
+| `/story <idea>`              | Only writes the story, no code yet                        |
+| `/rebuild <app> [up-to NNN]` | Rebuilds an app from its stories, on the current platform |
 
-Every story runs in one of two modes, set in its frontmatter (`mode: light | full`):
+### Create a new app
 
-|                  | Light (default)                                               | Full                                         |
-| ---------------- | ------------------------------------------------------------- | -------------------------------------------- |
-| Who does what    | The orchestrator writes story, design, review and docs itself | Every role runs as its own agent             |
-| Delegated agents | One developer and one tester run, on a cheaper model (Sonnet) | Product owner, architect, UX, developer, …   |
-| When             | Always, unless said otherwise                                 | You say "full" / "voll", or sign-in/security |
-| Cost             | Faster, far fewer tokens                                      | Slower, more tokens, more independent eyes   |
+```text
+/new-app recipes "Recipe Box"
+```
 
-Both modes keep the two gates, the decision log, the cost table and the full `npm run verify`.
-The factory proposes the mode at gate 1; your word wins in both directions ("light", "full").
+The factory copies the app skeleton to `apps/recipes/`, installs it and runs all checks. The
+new app works right away: page shell, sign-in, design tokens and tests. Then add features to
+it with `/feature`. On its first merge to `main` it goes live at
+`https://hkuegel.github.io/swfactory/recipes/`, and the factory page links to it.
 
-### Other rules worth knowing
+Name rules: lowercase letters, digits and hyphens, starting with a letter. Pick a distinctive
+name, because a common word like "todo" trips the structure check. Reserved names: `app`,
+`apps`, `platform`, `package`, `packages`, `template`, `templates`.
 
-- **One scope per change.** A change touches either one app (`apps/<name>/**`) or the
-  platform (everything else), never both. CI enforces it on pull requests, and then runs only
-  the checks of that app.
-- **Everything is traceable.** Each story file keeps your original request, the acceptance
-  criteria, a log of your decisions, the design, the test report, the review and a cost
-  table of the agent runs.
-- **The agents learn.** Each agent keeps its lessons in `.claude/agent-memory/<agent>/MEMORY.md`,
-  in git, so you can review and revert them.
-- You can also talk to a role directly, e.g. "ask the architect how we should handle
-  routing".
+Without Claude Code:
 
-## Getting started
+```bash
+node scripts/new-app.mjs recipes --title "Recipe Box"
+```
 
-Requires Node.js 20+ (see `.nvmrc`).
+```bash
+npm install && npm run verify -w apps/recipes
+```
+
+### Build a feature
+
+```text
+/feature recipes: let me add a photo to a recipe
+```
+
+What happens next:
+
+1. **The factory writes a story:** what you asked for, acceptance criteria ("Given … when …
+   then …") and its open questions, all in one message. It also says which mode it will use
+   (see below).
+2. **Gate 1 — you approve the story.** Answer the questions, then say yes. The story is
+   saved in git.
+3. **The agents work on their own:** design, code, tests and review, on a separate branch.
+4. **Gate 2 — you approve the result.** You get a short explanation: how it works, the risks
+   and what was not checked. Then you approve the commit, the pull request and the merge.
+
+Every story is a Markdown file, in `docs/backlog/` (platform) or `apps/<name>/docs/backlog/`
+(one app). It keeps your original words, every decision, the test report, the review and
+what the agent runs cost. The index of all stories is
+[`docs/backlog/README.md`](docs/backlog/README.md).
+
+### Light mode and full mode
+
+Every agent run costs tokens and time. A new agent starts with an empty head: it must read
+the story, the rules and the code again before it can do anything. So the fewer agents a
+story uses, the cheaper and faster it is. That is why the factory has two modes.
+
+**Light mode (the default)** — for almost all stories.
+
+- The orchestrator does the thinking work itself: story, design, review, docs and the
+  explanation. It already knows the context, so nothing is read twice.
+- Only two agents are started, both on a cheaper model (Sonnet):
+  - `developer` — writes the code and the unit tests,
+  - `tester` — checks the result against the acceptance criteria.
+- A further round only happens for a real defect.
+
+**Full mode** — when a second, independent pair of eyes is worth the price.
+
+- Every role runs as its own agent, one after the other:
+
+  | Agent           | Job                                                     |
+  | --------------- | ------------------------------------------------------- |
+  | `product-owner` | Writes the story and its acceptance criteria            |
+  | `architect`     | Technical design, architecture decisions (ADRs)         |
+  | `ux-designer`   | Screens, states and accessibility (only for UI stories) |
+  | `developer`     | Code and unit tests                                     |
+  | `tester`        | Tests against the acceptance criteria                   |
+  | `reviewer`      | Code and security review, sends work back if needed     |
+  | `devops`        | Build, CI and tooling changes (when needed)             |
+  | `tech-writer`   | README and changelog                                    |
+
+- Used when you say "full" (or "voll"), and always for platform stories that touch sign-in
+  or security.
+
+**What stays the same in both modes:** the two gates, the story file with its decision log
+and cost table, and the full test run before every merge. Light mode saves agent runs, not
+quality checks.
+
+The factory proposes the mode at gate 1. Your word always wins: say "light" or "full".
+
+### Good to know
+
+- **One app per change.** A change touches either one app or the shared platform, never
+  both. CI enforces this on pull requests, and then tests only that app, which keeps CI
+  fast.
+- **Ask a role directly**, e.g. "ask the architect how we should handle routing".
+- **The agents learn.** Each one keeps its lessons in
+  `.claude/agent-memory/<agent>/MEMORY.md`. It is in git, so you can read and undo them.
+
+## Run it on your machine
+
+You need Node.js 20 or newer (see `.nvmrc`).
 
 ```bash
 npm install
@@ -77,140 +147,105 @@ npx playwright install chromium
 npm run dev
 ```
 
-`npm run dev` starts Minesweeper on http://localhost:5173. To start another app:
+This starts Minesweeper on http://localhost:5173. Start another app with:
 
 ```bash
 npm run dev -w apps/<name>
 ```
 
-All apps use port 5173, so run one dev server at a time. Use **Sign in as guest** on the
-login screen; no setup is needed.
+All apps use port 5173, so run one at a time. On the login screen, click **Sign in as
+guest**; no setup is needed.
 
-## How the repo is organised
+## How the repository is organised
 
-The repo has three parts, kept strictly apart
+There are three parts, kept strictly apart
 ([ADR 0006](docs/adr/0006-monorepo-npm-workspaces-platform-as-source.md)):
 
-- **The factory** is the way of working: agents, skills and templates in `.claude/`,
-  `docs/templates/` and `templates/`, plus `CLAUDE.md`. It knows no app.
-- **The platform** (`packages/platform/`) is the code every app shares: sign-in, app shell,
-  design tokens, shared components and helpers. It never imports an app.
-- **The apps** (`apps/<name>/`) are the products, each with its own code, tests, stories,
-  ADRs and changelog: [Minesweeper](apps/minesweeper/README.md),
-  [Altersvorsorgedepot calculator](apps/avd/README.md) (`avd`) and
-  [Bond ladder calculator](apps/laz/README.md) (`laz`).
+| Part             | Where                                                    | What it is                                                          |
+| ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------- |
+| **The factory**  | `.claude/`, `docs/templates/`, `templates/`, `CLAUDE.md` | The way of working: roles, commands, templates. Knows no app.       |
+| **The platform** | `packages/platform/`                                     | Code every app shares: shell, sign-in, design tokens, UI.           |
+| **The apps**     | `apps/<name>/`                                           | The products, each with its own code, tests, stories and changelog. |
+
+Today's apps: [Minesweeper](apps/minesweeper/README.md),
+[Altersvorsorgedepot calculator](apps/avd/README.md) (`avd`) and
+[Bond ladder calculator](apps/laz/README.md) (`laz`).
 
 ```
-.claude/agents/        role definitions (one subagent per role)
-.claude/agent-memory/  lessons each agent learned, per role
-.claude/skills/        /feature, /story, /fix, /new-app, /rebuild
+.claude/agents/        the roles, one file per agent
+.claude/agent-memory/  what each agent has learned
+.claude/skills/        the commands: /feature, /story, /fix, /new-app, /rebuild
 docs/backlog/          platform stories and the index of all stories
-docs/adr/              platform architecture decision records
-docs/templates/        story and ADR templates
+docs/adr/              platform architecture decisions
 packages/platform/     the shared platform (@swfactory/platform)
 apps/<name>/           one app: src/, e2e/, docs/backlog/, docs/adr/, CHANGELOG.md
-templates/app/         the app skeleton that /new-app copies
-landing/               the factory page at the site root (@swfactory/landing)
-scripts/               verify, affected checks, structure and scope checks, new-app
+templates/app/         the skeleton that /new-app copies
+landing/               the factory page at the site root
+scripts/               checks: verify, affected checks, structure, scope
 ```
-
-Story numbers are global; the index of all stories is
-[`docs/backlog/README.md`](docs/backlog/README.md).
-
-## Creating an app
-
-In Claude Code:
-
-```text
-/new-app <name> [title]
-```
-
-It copies `templates/app/` to `apps/<name>/`, runs `npm install`, `verify` and the e2e tests.
-Without Claude Code:
-
-```bash
-node scripts/new-app.mjs <name> --title "<Title>"
-```
-
-```bash
-npm install && npm run verify -w apps/<name>
-```
-
-The name starts with a lowercase letter and has only lowercase letters, digits and hyphens.
-Pick a distinctive name: `check:structure` rejects an app name as a whole word in the factory
-files, so a common word like "todo" causes false alarms. Reserved: `app`, `apps`, `platform`,
-`package`, `packages`, `template`, `templates`.
-
-The new app works at once: sign-in, page shell, design tokens and all checks. Replace the
-placeholder in `src/Content.tsx` with your app and put its own tokens in `src/tokens.css`.
-It is published on its first merge to `main`, and the factory page links to it on the same
-deploy.
 
 ## Checks and CI
 
-| Command                   | Purpose                                      |
-| ------------------------- | -------------------------------------------- |
-| `npm run verify`          | Run the checks the change can affect         |
-| `npm test`                | Unit tests of every workspace (Vitest)       |
-| `npm run test:scripts`    | Unit tests of `scripts/`                     |
-| `npm run test:e2e`        | End-to-end tests of every app (Playwright)   |
-| `npm run typecheck`       | Typecheck every workspace                    |
-| `npm run lint`            | ESLint over the whole repo                   |
-| `npm run format`          | Format all files with Prettier               |
-| `npm run check:structure` | Structure, link and story-format guard       |
-| `npm run check:scope`     | Fail if a branch touches more than one scope |
-| `npm run check:dist`      | Fail if dev-only code is in an app's `dist/` |
-| `npm run build:pages`     | Build the GitHub Pages site into `_site/`    |
-| `npm run test:pages`      | Test the built Pages site in Chromium        |
+The most important command is:
+
+```bash
+npm run verify
+```
+
+It works out which checks your change can affect and runs only those, in parallel where
+possible. A change in one app runs that app's checks; a change in the platform or in
+`scripts/` runs everything. `--mode=full` runs everything, `--plan-only` only shows the plan.
+
+| Command                   | What it does                                    |
+| ------------------------- | ----------------------------------------------- |
+| `npm test`                | Unit tests (Vitest)                             |
+| `npm run test:e2e`        | Browser tests (Playwright)                      |
+| `npm run typecheck`       | TypeScript check                                |
+| `npm run lint`            | ESLint                                          |
+| `npm run format`          | Format all files with Prettier                  |
+| `npm run check:structure` | Checks structure, links and story files         |
+| `npm run check:scope`     | Fails if a branch touches more than one scope   |
+| `npm run check:dist`      | Fails if dev-only code is in a production build |
+| `npm run build:pages`     | Builds the GitHub Pages site into `_site/`      |
+| `npm run test:pages`      | Tests the built Pages site                      |
 
 Add `-w apps/<name>` to run a command for one app only.
 
-`npm run verify` asks `scripts/affected-checks.mjs` which checks the change can affect and
-runs only those, in parallel where possible. `--mode=full` runs everything, `--plan-only`
-prints the plan. A change in one app runs that app's checks; a change in the platform or in
-`scripts/` runs everything.
-
-CI (`.github/workflows/ci.yml`) does the same on pull requests. A run on `main`, or a manual
-**Run workflow** on `main`, is always a full run and is the only one that publishes to GitHub
-Pages.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the same checks on pull
+requests. Every run on `main` is a full run, and only such a run publishes to GitHub Pages.
 
 ## Styling
 
-Colours, radii, type sizes and durations come only from design tokens: generic ones in
-`packages/platform/src/styles/tokens.css`, app ones in `apps/<name>/src/tokens.css`. Light
-values sit in `:root`, dark values in one `prefers-color-scheme: dark` block
-([ADR 0004](docs/adr/0004-design-tokens-css-custom-properties.md)). A token test checks the
-contrast of every text and icon pair in both schemes and fails on hard-coded colours.
+Colours, sizes and durations come only from design tokens: shared ones in
+`packages/platform/src/styles/tokens.css`, app ones in `apps/<name>/src/tokens.css`. Each
+file has light values in `:root` and dark values in one `prefers-color-scheme: dark` block
+([ADR 0004](docs/adr/0004-design-tokens-css-custom-properties.md)). A test checks the
+contrast in both schemes and fails on hard-coded colours.
 
-## Factory landing page
+## The factory page
 
-The page at the site root is the `landing/` workspace: React rendered to plain HTML at build
-time, then hydrated ([ADR 0011](docs/adr/0011-landing-page-workspace-prerendered-react.md)).
-Its app links come from the folders in `apps/`, so a new app needs no change there. It makes
-no third-party request, sets no cookie and stores nothing.
-
-```bash
-npm run dev -w landing
-```
+The page at the site root is the `landing/` workspace: React, rendered to plain HTML at build
+time ([ADR 0011](docs/adr/0011-landing-page-workspace-prerendered-react.md)). It finds the
+apps in `apps/` by itself, so a new app needs no change there. It sets no cookies and calls no
+third party. Work on it with `npm run dev -w landing`.
 
 ## Sign-in (experimental)
 
-The platform ships a sign-in screen with Google and guest sign-in. It is not central to the
+The platform has a sign-in screen with Google and guest sign-in. It is not important for the
 apps today and may change.
 
-- **Guest:** the **Sign in as guest** button works locally and is the only sign-in on GitHub
-  Pages. Nothing is stored; a reload signs you out. Production builds outside Pages do not
-  contain it, and `npm run verify` checks that.
+- **Guest:** works locally and is the only sign-in on GitHub Pages. Nothing is stored; a
+  reload signs you out.
 - **Google (local only):** create a Web OAuth client in the
   [Google Auth Platform](https://console.cloud.google.com/auth/clients) with the origins
-  `http://localhost:5173` and `http://localhost`, add your account as a test user, then:
+  `http://localhost:5173` and `http://localhost`, and add your account as a test user. Then
+  copy the example file and put your client ID into `.env.local` as
+  `VITE_GOOGLE_CLIENT_ID`:
 
   ```bash
   cp .env.example .env.local
   ```
 
-  Set `VITE_GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com` in `.env.local` and restart the
-  dev server. A client ID is not a secret, but never put a secret into a `VITE_` variable.
-  Without a client ID the app still runs; Google sign-in just fails with a message.
+  A client ID is not a secret, but never put a real secret into a `VITE_` variable.
 
-- The e2e tests use a fake Google sign-in and need no client ID.
+- The browser tests use a fake Google sign-in and need no client ID.
