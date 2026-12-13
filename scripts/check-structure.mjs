@@ -15,6 +15,7 @@
 //      a `size: M` or `size: L` story may not say `n/a` in every row: a row is measured or says
 //      `not measured` with the reason. Both rules read only the story text, and apply from 026 on, so
 //      the record of an earlier story is not rewritten.
+//   6. Story 052 (mode): a story with an id above 051 declares `mode: light | full` in its frontmatter.
 // A common word as app name (e.g. "todo") causes false positives in rule 1: pick a distinctive
 // name, or add an exemption below in the same change.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -286,6 +287,24 @@ export function checkStorySize(raw, id) {
   return out;
 }
 
+const FIRST_MODE_STORY = 52; // the story that introduced `mode:`
+const MODES = ['light', 'full'];
+
+/** Rule 6 problems of the mode declaration, as `[line, message]` pairs (stories above 051 only). */
+export function checkStoryMode(raw, id) {
+  if (id < FIRST_MODE_STORY) return [];
+  // Only the frontmatter counts: a `mode:` line in the story body declares nothing.
+  const frontmatter = /^---\n([\s\S]*?)\n---/.exec(raw)?.[1] ?? '';
+  const value = /^mode:[ \t]*([^#\n]*)/m.exec(frontmatter)?.[1];
+  if (value === undefined) {
+    return [[0, `frontmatter needs "mode: ${MODES.join(' | ')}" (story 052)`]];
+  }
+  if (!MODES.includes(value.trim())) {
+    return [[0, `mode "${value.trim()}" is not one of: ${MODES.join(', ')} (story 052)`]];
+  }
+  return [];
+}
+
 // --- The scan of the repository (rules 1, 2, 3) ---------------------------------------------------
 function scanAll() {
   const apps = appsHere();
@@ -413,6 +432,7 @@ function scanAll() {
     // Rules 4 and 5.
     const number = parseInt(id, 10);
     for (const [line, message] of checkStorySize(raw, number)) report(story, line, message);
+    for (const [line, message] of checkStoryMode(raw, number)) report(story, line, message);
     if (fmStatus === 'done' && number > 12) {
       for (const [line, message] of checkStoryRecord(raw, sizeOf(raw), number)) {
         report(story, line, message);

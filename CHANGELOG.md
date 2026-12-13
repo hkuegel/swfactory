@@ -7,6 +7,9 @@ All notable changes to this project are documented here, following
 
 ### Added
 
+- The factory runs every story in **light mode** unless hak asks for the full pipeline: the
+  orchestrator covers story, design, review and docs, and delegates one developer and one tester
+  run on Sonnet; a story's frontmatter names its mode, checked by `check:structure` (#052).
 - `minesweeper`: a third view, **Cinematic**, shows the board as a realistic diorama of a
   minefield with a camera fly-in, digging animations, an earth-throwing explosion and fireworks;
   the camera stands still during play, and reduced motion keeps everything static (#050).

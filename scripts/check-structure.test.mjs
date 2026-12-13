@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { acCount, checkStoryRecord, checkStorySize, sizeOf } from './check-structure.mjs';
+import {
+  acCount,
+  checkStoryMode,
+  checkStoryRecord,
+  checkStorySize,
+  sizeOf,
+} from './check-structure.mjs';
 
 // Story 026, fixture mode: stored story texts and the number of problems the rules must report. The
 // expectations are written by hand here, not counted by the same parser the rules use (P16), and no
@@ -112,5 +118,41 @@ describe('AC9: the Cost table carries data', () => {
   it('AC9: planted violation - the rule does not rewrite the record of an earlier story', () => {
     // Hand expectation: the same all-n/a table of story 022 is read as it was written.
     expect(checkStoryRecord(COST_ALL_NA.replace('id: 27', 'id: 22'), 'M', 22)).toEqual([]);
+  });
+});
+
+// Story 052: hand-written frontmatter fixtures; the mode is required from story 052 on.
+const withMode = (id, modeLine) =>
+  `---\nid: ${id}\ntitle: Short\nstatus: ready\nsize: S\n${modeLine}branch: x\n---\n\n# ${id} - Short\n`;
+
+describe('AC3: a story above 051 declares mode light or full', () => {
+  it('AC3: mode light passes', () => {
+    expect(checkStoryMode(withMode('052', 'mode: light\n'), 52)).toEqual([]);
+  });
+
+  it('AC3: mode full passes', () => {
+    expect(checkStoryMode(withMode('052', 'mode: full\n'), 52)).toEqual([]);
+  });
+
+  it('AC3: a missing mode fails', () => {
+    expect(checkStoryMode(withMode('052', ''), 52)).toHaveLength(1);
+  });
+
+  it('AC3: mode fast fails', () => {
+    expect(checkStoryMode(withMode('052', 'mode: fast\n'), 52)).toHaveLength(1);
+  });
+
+  it('AC3: a trailing comment is ignored', () => {
+    expect(checkStoryMode(withMode('052', 'mode: light # light | full (story 052)\n'), 52)).toEqual(
+      [],
+    );
+  });
+
+  it('AC3: a mode line in the body only fails', () => {
+    expect(checkStoryMode(`${withMode('052', '')}\nmode: light\n`, 52)).toHaveLength(1);
+  });
+
+  it('AC3: story 051 without mode passes', () => {
+    expect(checkStoryMode(withMode('051', ''), 51)).toEqual([]);
   });
 });

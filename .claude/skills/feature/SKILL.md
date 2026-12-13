@@ -9,6 +9,14 @@ disable-model-invocation: true
 
 Feature idea: $ARGUMENTS
 
+**Mode first (story 052):** decide the mode before step 1 and name it at gate 1: **light** unless
+hak says "voll"/"full" or the story is a platform story that touches sign-in or security (see
+"Modes" in `CLAUDE.md`); hak's word wins. In light mode you do steps 1, 3, 6, 7, 8 and 9 yourself
+(story, design direction, review against the ACs and the reviewer checklist, docs, Explanation,
+short retro: what went wrong and the Cost table, no proposals if nothing went wrong), and delegate
+step 4 to `developer` and step 5 to `tester`, both with `model: sonnet`. Everything below applies to
+full mode; the gates, the Decision log, the Cost table and the full verify apply to both.
+
 You are the **orchestrator**. Delegate every step to the named subagent with the Agent
 tool, passing the story path and what you expect back. Don't do the roles' work
 yourself. Track the steps with the task list. After each step, read the story file to
