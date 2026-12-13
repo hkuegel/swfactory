@@ -1,8 +1,9 @@
 # Software Factory
 
-**See it live: https://hkuegel.github.io/swfactory/**
+**What a software factory is, explained: https://hkuegel.github.io/swfactory/**
 
-The live page explains the factory and links to the apps it has built:
+That page explains the idea behind this repository: how a team of AI agents builds software,
+step by step. The apps the factory has built so far are live too:
 
 - [Minesweeper](https://hkuegel.github.io/swfactory/minesweeper/)
 - [Altersvorsorgedepot calculator](https://hkuegel.github.io/swfactory/avd/)
@@ -18,11 +19,14 @@ to approve the result.
 Every agent has one role, like product owner, developer or tester. One main session, the
 **orchestrator**, hands out the work and talks to you.
 
-**Which tool?** The factory works best with **Claude Code**: the roles, commands and rules
-live in [`.claude/`](.claude/) and [CLAUDE.md](CLAUDE.md). It also runs with **OpenCode**,
-which reads the same roles through [`.opencode/agents/`](.opencode/agents/) (see
-[the harness note](docs/factory/opencode-harness.md)), and with **Codex** or other agents
-when you point them at [CLAUDE.md](CLAUDE.md).
+**Which tool?** The factory is built for and works best with **Claude Code**: the roles,
+commands and rules live in [`.claude/`](.claude/) and [CLAUDE.md](CLAUDE.md). Other platforms
+may work as well, with less comfort and less tested:
+
+- **OpenCode**, also with a local LLM: it reads the same roles through
+  [`.opencode/agents/`](.opencode/agents/). The [harness note](docs/factory/opencode-harness.md)
+  lists what differs there.
+- **Codex** or other coding agents: point them at [CLAUDE.md](CLAUDE.md).
 
 ## How to use it
 
