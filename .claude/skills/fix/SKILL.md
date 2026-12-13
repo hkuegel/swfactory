@@ -11,6 +11,12 @@ Bug: $ARGUMENTS
 
 You are the **orchestrator**; delegate each step with the Agent tool.
 
+**Mode first (story 052):** light unless hak says "voll"/"full" or the bug is in sign-in or
+security. In light mode you record the bug (step 1), review (5), write the docs (6), the Explanation
+(7) and a short retro (8) yourself; one `tester` run reproduces it (2) and one `developer` run fixes
+it (3), both with `model: sonnet`, and the `tester` re-runs (4) only when the fix touched more than
+the failing path. Set `mode:` in the story frontmatter.
+
 **Formatting:** `product-owner` and `tech-writer` have no shell. After every step in
 which one of them edited markdown, run
 `npx prettier --write docs apps/*/docs README.md CHANGELOG.md apps/*/README.md` yourself

@@ -22,6 +22,9 @@ pre-split baseline (single-app layout, no `apps/`) and is no longer a starting p
 `apps/<app>/{src,e2e,public}` instead of the skeleton and skips the stories that were
 already `done` there (`git show <ref>:apps/<app>/docs/backlog/<file>`).
 
+**Mode (story 052):** each story is replayed in light mode (see "Modes" in `CLAUDE.md`) unless hak
+asks for full; name the mode when you show the replay list.
+
 ## 1. Plan and confirm
 
 1. Require a clean working tree on `main`; otherwise stop and tell hak. `<app>` is

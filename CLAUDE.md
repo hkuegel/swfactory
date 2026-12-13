@@ -5,7 +5,8 @@ specialised Claude Code subagents (`.claude/agents/`), each owning one role in t
 development process. The factory (this file, `.claude/`, `docs/templates/`) and the shared
 **platform** (`packages/platform/`: sign-in, app shell, design tokens) are kept apart from
 the **apps** (`apps/<name>/`) built with them (ADR 0006). The main Claude session acts as
-the **orchestrator** — it never skips a role and hands work from one agent to the next via files in `docs/`.
+the **orchestrator** — it hands work from one agent to the next via files in `docs/`, and in light
+mode (the default, see "Modes") it covers most roles itself.
 
 The human (hak) is the **sponsor**: approves scope, answers open questions and
 approves merges.
@@ -45,6 +46,22 @@ Story status (frontmatter `status:`) moves through:
 `draft → ready → designed → in-progress → in-test → in-review → done`
 (`blocked` at any point, with the reason in "Open questions"; `superseded` when a
 newer story replaces it).
+
+## Modes
+
+Every story runs in one of two modes, written in its frontmatter (`mode: light | full`, checked by
+`npm run check:structure` for ids above 051, story 052):
+
+- **light (default):** the orchestrator writes the story, the technical and UX direction, the review,
+  the docs, the Explanation and a short retro itself. It delegates one `developer` run and one
+  `tester` run, both with `model: sonnet`; a further round only for a real defect. Gates 1 and 2, the
+  Decision log, the Cost table, the hand oracle and a full `npm run verify` stay. Stories 048-050 ran
+  this way (hak's ok of 2026-11-16).
+- **full:** the pipeline below, every role delegated. Used when hak says "voll"/"full", or for a
+  platform story that touches sign-in or security.
+
+The orchestrator names the mode at gate 1. hak's word wins in both directions ("light", "voll"); a
+mode other than the default gets one line with the reason in the Decision log.
 
 Workflow entry points (skills in `.claude/skills/`):
 

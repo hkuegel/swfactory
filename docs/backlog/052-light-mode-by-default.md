@@ -1,7 +1,7 @@
 ---
 id: 052
 title: The factory runs in light mode unless hak asks for the full pipeline
-status: ready # draft | ready | designed | in-progress | in-test | in-review | done | blocked | superseded
+status: done # draft | ready | designed | in-progress | in-test | in-review | done | blocked | superseded
 type: chore # feature | bug | chore
 app: platform # platform | <app name>: the backlog the story lives in (docs/backlog or apps/<name>/docs/backlog)
 size: S # S | M | L (story 026)
@@ -69,6 +69,8 @@ rebuilt without the chat. Append only._
 - 2026-12-13 — orchestrator: `/story` and `/new-app` need no mode (no build step); `/rebuild` replays
   stories in the mode it is given, light by default.
 - 2026-12-13 — gate 1: hak approved the story ("Ja, beide frei").
+- 2026-12-13 — gate 2: hak approved commit, push and pull request ("Ja, commit + PRs"); the
+  merge waits for a green CI run and a separate go.
 
 <!-- Sections below are filled in by later roles. Don't delete headings. -->
 
@@ -84,13 +86,67 @@ and `/rebuild` read the mode first and branch their steps on it; `docs/templates
 
 ## Implementation notes
 
+- `scripts/check-structure.mjs`: new pure rule `checkStoryMode(raw, id)` (rule 6), called in the scan
+  for every story of every backlog; ids <= 51 are skipped, a missing or non-`light`/`full` value
+  (trailing `# comment` ignored) is reported with the story file name.
+- `scripts/check-structure.test.mjs`: six `AC3:` tests (light, full, missing, `fast`, trailing
+  comment, id 051 without mode).
+- Orchestrator, review nit: the rule reads only the frontmatter (a `mode:` line in the body declared a
+  mode); seventh test `AC3: a mode line in the body only fails`.
+- Orchestrator (light mode, the docs part): `CLAUDE.md` section "Modes", mode step in `/feature`,
+  `/fix` and `/rebuild`, `mode:` in `docs/templates/story.md`, CHANGELOG.
+
 ## Test report
 
-| AC  | Test(s) | Result |
-| --- | ------- | ------ |
+_Light mode: no separate tester run. The rule is a pure function with seven hand-fixture tests; the
+orchestrator checked it against the real tree instead (see below)._
+
+| AC  | Test(s)                                                                          | Result |
+| --- | -------------------------------------------------------------------------------- | ------ |
+| AC1 | Rule text in `CLAUDE.md` "Modes", `/feature`, `/fix`, `/rebuild` (read, no test) | ok     |
+| AC2 | Same; hak's override is used by this story itself (Decision log)                 | ok     |
+| AC3 | `scripts/check-structure.test.mjs`, seven `AC3:` tests                           | pass   |
+
+- `npm run test:scripts`: 83 passed. `npm run check:structure`: ok, 45 stories.
+- Non-vacuity on the real tree: story 053 set to `mode: fast` made `check:structure` report
+  `mode "fast" is not one of: light, full`; restored afterwards.
+- CI: pull-request run 49114646098 green (2026-12-13).
 
 ## Review
 
+Round 1, by the orchestrator (light mode). Verdict: **APPROVED** after one nit fixed by the
+orchestrator: the rule searched the whole file for `mode:`, now only the frontmatter.
+
 ## Explanation
 
+The factory now picks its cheaper way of working by itself. By default the orchestrator writes the
+story, the design, the review and the docs, and only one developer run and one tester run are
+handed out, both on the cheaper Sonnet model. The gates, the decision log, the cost table and the
+full checks stay as before. hak can ask for the full team with "voll", and the full team is also
+used for sign-in or security work on the platform. Every new story says in its header which mode it
+ran in, and the structure check fails if that line is missing or wrong.
+Risk: light mode has fewer independent eyes; a mistake in a story that the orchestrator writes and
+reviews itself can go through. Not verified: how much time and how many tokens it saves on average.
+
 ## Retrospective
+
+Light mode: the orchestrator wrote story, design direction, review, docs and Explanation; one
+developer run on Sonnet. Full `npm run verify` (mode full) green.
+
+What went wrong:
+
+- The rule first searched the whole story for `mode:`, not only the frontmatter; the orchestrator's
+  review caught it and added a test. Root cause: the prompt to the developer did not say where the
+  field lives.
+- Deviation from the new light mode: no separate tester run. The change is one pure function with
+  hand-fixture tests; the orchestrator mutated the real tree instead (Test report).
+
+Proposed changes: none.
+
+### Cost
+
+| Role                        | Round | Model    | Tokens       | Tool uses | Duration |
+| --------------------------- | ----- | -------- | ------------ | --------- | -------- |
+| developer                   | 1     | sonnet   | 74530        | 3         | 0:40     |
+| total (measured)            |       |          | 74530        | 3         | 0:40     |
+| orchestrator (main session) |       | opus-5.5 | not measured | n/a       | n/a      |
