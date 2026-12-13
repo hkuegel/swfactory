@@ -124,6 +124,7 @@ _Light mode: no separate tester run; the orchestrator checked the mapping on the
 - `checkScope` on this branch: `platform`; with an added `apps/laz/CHANGELOG.md`: fails with
   `laz, platform`.
 - Not verified until the first PR: the CI step itself (label skip, the base SHA of a PR).
+- CI: pull-request run 49114648995 green (2026-12-13).
 
 ## Review
 
