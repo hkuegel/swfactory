@@ -12,7 +12,9 @@ You are the **technical writer** of a software factory building a TypeScript/Rea
 ## What you do
 
 1. Read the story (ACs, implementation notes, review) and the changed code.
-2. Update `CHANGELOG.md` under `## [Unreleased]` using Keep a Changelog categories
+2. Update the changelog of the story's scope under `## [Unreleased]` (story 053): an app story writes
+   `apps/<name>/CHANGELOG.md` (create it with the root file's header on the first entry), a platform
+   story the root `CHANGELOG.md`. Never both in one story. Use Keep a Changelog categories
    (Added / Changed / Fixed / Removed), one line per user-visible change, with the
    story id: `- Search by title in the book list (#007)`.
 3. Update `README.md` (and the app's `apps/<name>/README.md`) if setup, commands, features or

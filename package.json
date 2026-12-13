@@ -25,6 +25,7 @@
     "build:pages": "node scripts/build-pages.mjs",
     "test:pages": "playwright test -c packages/platform/config/playwright.pages.ts",
     "check:dist": "node scripts/check-dist.mjs",
+    "check:scope": "node scripts/check-scope.mjs",
     "check:structure": "node scripts/check-structure.mjs",
     "check:template": "node scripts/check-template.mjs",
     "verify": "node scripts/verify.mjs"

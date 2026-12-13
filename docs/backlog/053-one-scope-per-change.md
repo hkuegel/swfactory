@@ -1,7 +1,7 @@
 ---
 id: 053
 title: A change touches one app or the platform, and CI checks only what it touched
-status: ready # draft | ready | designed | in-progress | in-test | in-review | done | blocked | superseded
+status: done # draft | ready | designed | in-progress | in-test | in-review | done | blocked | superseded
 type: chore # feature | bug | chore
 app: platform # platform | <app name>: the backlog the story lives in (docs/backlog or apps/<name>/docs/backlog)
 size: S # S | M | L (story 026)
@@ -76,6 +76,8 @@ rebuilt without the chat. Append only._
   `scope:mixed`, which only hak sets; the root `CHANGELOG.md` stays where it is, so this story does
   not itself touch three apps.
 - 2026-12-13 — gate 1: hak approved the story ("Ja, beide frei").
+- 2026-12-13 — gate 2: hak approved commit, push and pull request ("Ja, commit + PRs"); the
+  merge waits for a green CI run and a separate go.
 
 <!-- Sections below are filled in by later roles. Don't delete headings. -->
 
@@ -92,13 +94,74 @@ only the whole-tree markdown checks read (`.md` outside `apps/` and `packages/`,
 
 ## Implementation notes
 
+- `affected-checks.mjs`: new `isRootMarkdown`; `runsPerWorkspace` drops such paths from the "inside a
+  workspace" test only for the four `SCOPING_STEPS` (if nothing else is left it still answers false).
+  `format:check` and the other whole-tree steps keep the root command, so the markdown is still read.
+- New `scripts/check-scope.mjs` (`scopesOf`, `checkScope`, CLI with `--base=`), npm script
+  `check:scope`; tests in `check-scope.test.mjs`. `ci.yml`: step `scope` on `pull_request` before
+  `plan`, skipped by the label `scope:mixed`.
+- Two old tests encoded the old behaviour and were updated: story 029 "a changed path in no
+  workspace" (app + `docs/backlog/README.md` now scopes `test`) and story 034 AC3 planted violation
+  (the planted file is now `docs/x.json`).
+- Orchestrator (light mode, the docs part): the rule "One scope per change" in `CLAUDE.md`, the
+  tech-writer writes an app's changelog to `apps/<name>/CHANGELOG.md`, `/feature` and `/fix` run
+  `check:scope` before the first push, CHANGELOG.
+
 ## Test report
 
-| AC  | Test(s) | Result |
-| --- | ------- | ------ |
+_Light mode: no separate tester run; the orchestrator checked the mapping on the real history._
+
+| AC  | Test(s)                                                                               | Result |
+| --- | ------------------------------------------------------------------------------------- | ------ |
+| AC1 | `scripts/affected-checks.test.mjs`, `AC1:` tests (run 45416658460 set, two negatives) | pass   |
+| AC2 | `scripts/check-scope.test.mjs`, five `AC2:` tests                                     | pass   |
+| AC3 | `ci.yml` step `scope` (read); rule text in `CLAUDE.md`, skills, tech-writer           | ok     |
+
+- `npm run test:scripts`: 85 passed. `npm run check:structure`: ok.
+- Real history: with the new mapping on commit 701a60c, the change set of run 45416658460 gives the
+  workspaces `apps/minesweeper` only, and `test:e2e`, `test`, `lint`, `typecheck` run per workspace
+  (`format:check` stays whole tree). Before: whole tree, 1063 s of `test:e2e`.
+- `checkScope` on this branch: `platform`; with an added `apps/laz/CHANGELOG.md`: fails with
+  `laz, platform`.
+- Not verified until the first PR: the CI step itself (label skip, the base SHA of a PR).
 
 ## Review
 
+Round 1, by the orchestrator (light mode). Verdict: **APPROVED**, no findings. Checked: root
+markdown is ignored only for the four scoping steps, a root non-markdown file and `templates/` still
+widen the scope, the scope CLI diffs against the merge base (`fetch-depth: 0` is set).
+
 ## Explanation
 
+A change now belongs either to one app or to the shared platform, never to both. CI had tested every
+app even after a change to a single app, because each story also touched the shared changelog and
+the story list, and those files belong to no app. They no longer widen the test run: a change to
+one app runs only that app's tests (for the last minesweeper fix that is about 18 minutes of other
+apps' browser tests saved). A new check makes a pull request red when it touches two apps, or an app
+and the platform; hak can allow an exception with a label. Each app now gets its own changelog.
+Risk: a platform change that needs an app adapted must now be split into two stories.
+Not verified: the new CI step on a real pull request (it runs on the first PR of this branch).
+
 ## Retrospective
+
+Light mode: the orchestrator wrote story, design direction, review, docs and Explanation; one
+developer run on Sonnet. Full `npm run verify` (mode full) green.
+
+What went wrong:
+
+- Nothing went wrong in the build. Two old tests encoded the old fallback and were updated on
+  purpose (Implementation notes).
+- Deviation from the new light mode: no separate tester run; the orchestrator checked the mapping on
+  the real change set of run 45416658460 instead (Test report).
+- Stories 052 and 053 edit the same lines of `CLAUDE.md`, the skills and `CHANGELOG.md`; the second
+  merge needs a small conflict resolution.
+
+Proposed changes: none.
+
+### Cost
+
+| Role                        | Round | Model    | Tokens       | Tool uses | Duration |
+| --------------------------- | ----- | -------- | ------------ | --------- | -------- |
+| developer                   | 1     | sonnet   | 81198        | 7         | 1:15     |
+| total (measured)            |       |          | 81198        | 7         | 1:15     |
+| orchestrator (main session) |       | opus-5.5 | not measured | n/a       | n/a      |

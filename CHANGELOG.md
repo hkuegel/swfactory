@@ -7,6 +7,9 @@ All notable changes to this project are documented here, following
 
 ### Added
 
+- A change touches one app or the platform: `npm run check:scope` fails a pull request that
+  touches two scopes (label `scope:mixed` skips it), and markdown outside the workspaces no longer
+  makes CI test every app. An app's changelog lives in `apps/<name>/CHANGELOG.md` from now on (#053).
 - `minesweeper`: a third view, **Cinematic**, shows the board as a realistic diorama of a
   minefield with a camera fly-in, digging animations, an earth-throwing explosion and fireworks;
   the camera stands still during play, and reduced motion keeps everything static (#050).

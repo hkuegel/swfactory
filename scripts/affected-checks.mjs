@@ -81,6 +81,19 @@ function isDataFile(path) {
   return path.endsWith('.json') && path.includes('/data/');
 }
 
+/**
+ * Story 053: a markdown file that no workspace owns (`CHANGELOG.md`, `docs/backlog/README.md`). Only the
+ * whole-tree markdown checks read it. `templates/` is excluded: a template is read by `check:template`.
+ */
+function isRootMarkdown(path) {
+  return (
+    path.endsWith('.md') &&
+    !path.startsWith('apps/') &&
+    !path.startsWith('packages/') &&
+    !path.startsWith('templates/')
+  );
+}
+
 /** The groups a path belongs to; empty means the mapping cannot say what would see it (full run). */
 export function groupsOf(path) {
   if (isTooling(path) || isDataFile(path)) return ['tooling'];
@@ -150,7 +163,14 @@ export function runsPerWorkspace(answer, step, scriptsByWorkspace) {
   const workspaces = answer.workspaces ?? [];
   const changed = answer.changed ?? [];
   if (workspaces.length === 0 || changed.length === 0) return false;
-  const inside = changed.every((path) =>
+  // Story 053: a markdown file outside every workspace is read only by the whole-tree checks
+  // (`format:check`, `check:structure`), so it must not pull the four scoping steps to the whole tree.
+  // The whole-tree checks still see it: they never ignore it, so `format:check` keeps the root command.
+  const relevant = SCOPING_STEPS.includes(step)
+    ? changed.filter((path) => !isRootMarkdown(path))
+    : changed;
+  if (relevant.length === 0) return false;
+  const inside = relevant.every((path) =>
     workspaces.some((workspace) => path === workspace || path.startsWith(`${workspace}/`)),
   );
   if (!inside) return false;
